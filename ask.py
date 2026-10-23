@@ -2,7 +2,7 @@
 
 How it works (retrieval-augmented generation, or RAG):
   1. Split every Markdown file into sections at its headings.
-  2. Score each section by the share of question words it contains.
+  2. Score each section by the question words it contains, with rare words counting more.
   3. Send the best-matching sections to Claude with the question.
   4. Claude answers using only those sections and cites the files it used.
 
@@ -12,6 +12,7 @@ Usage:
 """
 
 import argparse
+import math
 import re
 import sys
 from pathlib import Path
@@ -52,11 +53,28 @@ def words(text):
     return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS]
 
 
-def score_share(section_words, question_words):
+def word_weights(sections):
+    """Give each word a weight: rare words count more than common ones.
+
+    A word like "gromp" appears in only a few sections, so finding it is a
+    strong clue. A word like "after" appears in many sections, so it tells
+    us little. The weight is log(N / df), where N is the number of sections
+    and df is how many sections contain the word. (This is called IDF,
+    "inverse document frequency".) A word in every section gets weight 0.
+    """
+    section_count = {}
+    for _, text in sections:
+        for w in set(words(text)):  # count each word once per section
+            section_count[w] = section_count.get(w, 0) + 1
+    n = len(sections)
+    return {w: math.log(n / df) for w, df in section_count.items()}
+
+
+def score_share(section_words, question_words, weights=None):
     """Return the share of the question's words that appear in the section.
 
     1.0 means every question word is in the section; 0.5 means half are.
-    Counting each word once keeps long sections from winning just by being long.
+    Every word counts the same, so this scorer ignores weights.
     """
     if not question_words:
         return 0.0
@@ -64,12 +82,29 @@ def score_share(section_words, question_words):
     return len(found) / len(set(question_words))
 
 
-def find_relevant(sections, question, k=TOP_K, score_fn=score_share):
+def score_weighted(section_words, question_words, weights):
+    """Like score_share, but rare question words count more than common ones.
+
+    Returns the weight of the question words found in the section, divided
+    by the weight of all the question words, so the score is still 0 to 1.
+    Question words that appear in no section get weight 0: they can't help
+    pick one section over another, so we leave them out.
+    """
+    total = sum(weights.get(w, 0) for w in question_words)
+    if total == 0:
+        return 0.0
+    found = set(section_words) & set(question_words)
+    return sum(weights.get(w, 0) for w in found) / total
+
+
+def find_relevant(sections, question, k=TOP_K, score_fn=score_weighted, weights=None):
     """Return the k sections that score highest for the question."""
+    if weights is None:
+        weights = word_weights(sections)
     question_words = set(words(question))
     scored = []
     for source, text in sections:
-        score = score_fn(words(text), question_words)
+        score = score_fn(words(text), question_words, weights)
         if score > 0:
             scored.append((score, source, text))
     # Highest score first. When two scores tie, the shorter section goes first.

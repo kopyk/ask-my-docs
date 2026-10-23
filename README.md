@@ -4,8 +4,11 @@ Ask questions about a folder of Markdown documentation and get answers from Clau
 
 ```text
 $ python ask.py ../jungle-framework/docs "What should I check before I gank a lane?"
-Searched 96 sections. Sending the top 4 to Claude:
+Searched 124 sections. Sending the top 4 to Claude:
+  - ../jungle-framework/docs/samples/rag-tutorial.md: ## Step 5: Run it
   - ../jungle-framework/docs/decision-rules.md: ### Read Your Own Lane States First
+  - ../jungle-framework/docs/glossary.md: ## Pathing & Clearing
+  - ../jungle-framework/docs/common-mistakes.md: ## 4. Forcing Ganks After a Failed Attempt
   ...
 ```
 
@@ -16,8 +19,12 @@ Grounding answers in source text makes them more accurate and easier to check.
 ## How it works
 
 1. **Load.** `load_sections()` reads every `.md` file and splits it into sections at each heading.
-2. **Retrieve.** `find_relevant()` scores each section by the share of the question's words it contains
-   (ignoring common words like "the" and "how"), so a section with 3 of 4 question words scores 0.75.
+2. **Retrieve.** `find_relevant()` scores each section by which of the question's words it contains
+   (ignoring common words like "the" and "how"). Rare words count more: "gromp" appears in only 2 of
+   124 sections, so finding it is a strong clue, while "after" appears in many sections and tells you little.
+   `word_weights()` gives each word the weight log(N / df), where N is the number of sections and df is
+   how many contain the word (this is called *IDF*). A section's score is the weight of the question words
+   it contains divided by the weight of all the question words, so it runs from 0 to 1.
    Each word counts once, so long sections don't win just by being long. It keeps the top 4;
    when two sections tie, the shorter one goes first.
 3. **Generate.** `ask_claude()` sends those sections and the question to Claude. The system prompt tells
@@ -64,8 +71,25 @@ python evaluate.py --docs ../jungle-framework/docs --top-k 2 --compare
 ```
 
 It prints PASS or FAIL for each question and a **recall@k** score: the share of questions whose
-answer file was among the top k sections retrieved. `--compare` also runs the old word-count scorer
-so you can see which questions changed.
+answer file was among the top k sections retrieved. `--compare` runs three scorers side by side and lists
+the questions where they disagree:
+
+- **count:** how many times question words appear in the section (the first version; favors long sections)
+- **share:** the share of question words the section contains, each word counting the same
+- **weighted:** like share, but rare words count more (the current default)
+
+Results on the `jungle-framework` docs:
+
+| Scorer | Recall@2 | Recall@4 | Recall@8 |
+|--------|----------|----------|----------|
+| count | 9/10 | 10/10 | 10/10 |
+| share | 9/10 | 9/10 | 9/10 |
+| weighted | 9/10 | 10/10 | 10/10 |
+
+The one question that differs is Q01, "How long until Gromp comes back after I kill it?", which is
+worded differently from the docs on purpose: it shares only the word "gromp" with the right section.
+`share` misses it because "after" and "kill" count as much as "gromp". `weighted` finds it at k=4,
+but not at k=2: "until" appears in only one section, so it counts even more than "gromp".
 
 The evaluation doesn't call Claude, so you don't need an API key, but the `anthropic` package must be
 installed (step 1 of Setup). Ten questions is a small sample, so treat the score as a rough check.
@@ -78,7 +102,6 @@ installed (step 1 of Setup). Ten questions is a small sample, so treat the score
 
 ## Ideas for next steps
 
-- Give rare words more weight than common ones (a technique called TF-IDF), so a specific word like
-  "Gromp" counts for more than a general word like "after".
+- Use embeddings to match by meaning, so "comes back" can find "respawn", then rerun `evaluate.py`.
 - Evaluate answer quality, not just retrieval: grade Claude's answers with a rubric like
   [this eval rubric](https://docs.jordanyan.com/docs/samples/eval-rubric).
