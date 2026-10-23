@@ -107,6 +107,20 @@ python evaluate.py --top-k 4 --min-recall 1.0
 The evaluation doesn't call Claude, so you don't need an API key, but the `anthropic` package must be
 installed (step 1 of Setup). Ten questions is a small sample, so treat the score as a rough check.
 
+## Tests and evaluation
+
+The tests run without an API key or network access: the Claude call is replaced with a stand-in.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+`tests/test_ask.py` covers loading, scoring, retrieval, prompt building, the command-line checks and the
+mocked Claude call (refusals, joining text blocks, friendly error messages). `tests/test_evaluate.py`
+checks `evaluate.py` itself, including that it reproduces the results table above, cell by cell, against
+the frozen docs.
+
 ## Limitations
 
 - **Keyword matching only.** Retrieval matches exact words, so a question about "attacking early"

@@ -1,0 +1,2 @@
+# Extra packages for running the tests. Install with: pip install -r requirements-dev.txt
+pytest>=8
