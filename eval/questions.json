@@ -1,0 +1,12 @@
+[
+  {"id": "Q01", "question": "How long until Gromp comes back after I kill it?", "expected_source": "foundations.md"},
+  {"id": "Q02", "question": "What does the Red Brambleback camp give?", "expected_source": "foundations.md"},
+  {"id": "Q03", "question": "What should I check about my own lanes before I gank?", "expected_source": "decision-rules.md"},
+  {"id": "Q04", "question": "What goes wrong when I force ganks after a failed attempt?", "expected_source": "common-mistakes.md"},
+  {"id": "Q05", "question": "Which error type means I sent too many requests?", "expected_source": "samples/api-reference.md"},
+  {"id": "Q06", "question": "What should I do when the API returns a 413 error?", "expected_source": "samples/api-reference.md"},
+  {"id": "Q07", "question": "What torque wrench range do I need for the propeller?", "expected_source": "samples/maintenance-procedure.md"},
+  {"id": "Q08", "question": "What detection threshold does the FOD model use?", "expected_source": "samples/model-card.md"},
+  {"id": "Q09", "question": "What is the recall in fog?", "expected_source": "samples/model-card.md"},
+  {"id": "Q10", "question": "What score does an eval answer need to pass?", "expected_source": "samples/eval-rubric.md"}
+]

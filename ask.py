@@ -2,14 +2,16 @@
 
 How it works (retrieval-augmented generation, or RAG):
   1. Split every Markdown file into sections at its headings.
-  2. Score each section by how many question words it contains.
+  2. Score each section by the share of question words it contains.
   3. Send the best-matching sections to Claude with the question.
   4. Claude answers using only those sections and cites the files it used.
 
 Usage:
   python ask.py ./docs "What should I do before I gank a lane?"
+  python ask.py --top-k 2 ./docs "What is the recall in fog?"
 """
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -50,16 +52,28 @@ def words(text):
     return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS]
 
 
-def find_relevant(sections, question, k=TOP_K):
-    """Return the k sections that share the most words with the question."""
+def score_share(section_words, question_words):
+    """Return the share of the question's words that appear in the section.
+
+    1.0 means every question word is in the section; 0.5 means half are.
+    Counting each word once keeps long sections from winning just by being long.
+    """
+    if not question_words:
+        return 0.0
+    found = set(section_words) & set(question_words)
+    return len(found) / len(set(question_words))
+
+
+def find_relevant(sections, question, k=TOP_K, score_fn=score_share):
+    """Return the k sections that score highest for the question."""
     question_words = set(words(question))
     scored = []
     for source, text in sections:
-        section_words = words(text)
-        score = sum(1 for w in section_words if w in question_words)
+        score = score_fn(words(text), question_words)
         if score > 0:
             scored.append((score, source, text))
-    scored.sort(key=lambda item: item[0], reverse=True)
+    # Highest score first. When two scores tie, the shorter section goes first.
+    scored.sort(key=lambda item: (-item[0], len(item[2])))
     return [(source, text) for _, source, text in scored[:k]]
 
 
@@ -90,17 +104,22 @@ def ask_claude(prompt):
 
 
 def main():
-    if len(sys.argv) != 3:
-        print('Usage: python ask.py <docs-folder> "<question>"')
-        sys.exit(1)
-    folder, question = sys.argv[1], sys.argv[2]
+    parser = argparse.ArgumentParser(description="Ask a question about a folder of Markdown docs.")
+    parser.add_argument("folder", help="folder of Markdown docs")
+    parser.add_argument("question", help="your question, in quotes")
+    parser.add_argument("--top-k", type=int, default=TOP_K,
+                        help=f"how many sections to send to Claude (default {TOP_K})")
+    args = parser.parse_args()
+    if args.top_k < 1:
+        parser.error("--top-k must be 1 or more")
+    folder, question = args.folder, args.question
 
     sections = load_sections(folder)
     if not sections:
         print(f"No Markdown files found in {folder}")
         sys.exit(1)
 
-    relevant = find_relevant(sections, question)
+    relevant = find_relevant(sections, question, k=args.top_k)
     if not relevant:
         print("No sections match your question. Try different words.")
         sys.exit(1)

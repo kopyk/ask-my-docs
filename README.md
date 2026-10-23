@@ -16,8 +16,10 @@ Grounding answers in source text makes them more accurate and easier to check.
 ## How it works
 
 1. **Load.** `load_sections()` reads every `.md` file and splits it into sections at each heading.
-2. **Retrieve.** `find_relevant()` scores each section by how many words it shares with the question
-   (ignoring common words like "the" and "how") and keeps the top 4.
+2. **Retrieve.** `find_relevant()` scores each section by the share of the question's words it contains
+   (ignoring common words like "the" and "how"), so a section with 3 of 4 question words scores 0.75.
+   Each word counts once, so long sections don't win just by being long. It keeps the top 4;
+   when two sections tie, the shorter one goes first.
 3. **Generate.** `ask_claude()` sends those sections and the question to Claude. The system prompt tells
    Claude to answer only from the sections, say so when they don't cover the question, and list its sources.
 
@@ -45,15 +47,38 @@ Grounding answers in source text makes them more accurate and easier to check.
    python ask.py path/to/docs "Your question here"
    ```
 
+   To send more or fewer sections to Claude (the default is 4), use `--top-k`:
+
+   ```bash
+   python ask.py --top-k 2 path/to/docs "What is the recall in fog?"
+   ```
+
+## Evaluate retrieval
+
+`evaluate.py` checks whether retrieval finds the right file for 10 test questions in
+`eval/questions.json`, each paired with the file that holds its answer:
+
+```bash
+python evaluate.py --docs ../jungle-framework/docs
+python evaluate.py --docs ../jungle-framework/docs --top-k 2 --compare
+```
+
+It prints PASS or FAIL for each question and a **recall@k** score: the share of questions whose
+answer file was among the top k sections retrieved. `--compare` also runs the old word-count scorer
+so you can see which questions changed.
+
+The evaluation doesn't call Claude, so you don't need an API key, but the `anthropic` package must be
+installed (step 1 of Setup). Ten questions is a small sample, so treat the score as a rough check.
+
 ## Limitations
 
 - **Keyword matching only.** Retrieval matches exact words, so a question about "attacking early"
   won't find a section that only says "invade." Real systems use *embeddings*, which match by meaning.
-- **Longer sections score higher**, because they contain more words that can match.
 - **Markdown only.** PDFs and other formats aren't read.
 
 ## Ideas for next steps
 
-- Score sections by the share of question words they contain instead of the raw count.
-- Add a `--top-k` option to control how many sections are sent.
-- Write a small evaluation: 10 questions with known answers, and check how many the tool gets right.
+- Give rare words more weight than common ones (a technique called TF-IDF), so a specific word like
+  "Gromp" counts for more than a general word like "after".
+- Evaluate answer quality, not just retrieval: grade Claude's answers with a rubric like
+  [this eval rubric](https://docs.jordanyan.com/docs/samples/eval-rubric).
