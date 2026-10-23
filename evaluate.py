@@ -12,6 +12,7 @@ Usage:
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from ask import TOP_K, find_relevant, load_sections, score_share, score_weighted, word_weights
@@ -57,10 +58,15 @@ def run_eval(sections, questions, docs, k, score_fn):
     return results
 
 
+def recall(results):
+    """Return the share of questions that passed, from 0.0 (none) to 1.0 (all)."""
+    return sum(1 for r in results if r["passed"]) / len(results)
+
+
 def recall_line(results, k):
     """Summarize results as "Recall@4: 8/10 (80%)"."""
     passed = sum(1 for r in results if r["passed"])
-    return f"Recall@{k}: {passed}/{len(results)} ({passed / len(results):.0%})"
+    return f"Recall@{k}: {passed}/{len(results)} ({recall(results):.0%})"
 
 
 def print_report(results, k):
@@ -104,9 +110,14 @@ def main():
                         help="JSON file of test questions (default: eval/questions.json)")
     parser.add_argument("--top-k", type=int, default=TOP_K, help=f"sections to retrieve (default {TOP_K})")
     parser.add_argument("--compare", action="store_true", help="compare the count, share and weighted scorers")
+    parser.add_argument("--min-recall", type=float, default=None,
+                        help="exit with status 1 if recall@k is below this share, from 0 to 1 "
+                             "(for example 1.0 in CI, so a retrieval regression fails the build)")
     args = parser.parse_args()
     if args.top_k < 1:
         parser.error("--top-k must be 1 or more")
+    if args.min_recall is not None and not 0 <= args.min_recall <= 1:
+        parser.error("--min-recall must be between 0 and 1")
 
     sections = load_sections(args.docs)
     questions = load_questions(args.questions)
@@ -119,8 +130,16 @@ def main():
              run_eval(sections, questions, args.docs, args.top_k, score_weighted)),
         ]
         print_comparison(runs, args.top_k)
+        results = runs[-1][1]  # the weighted scorer is the one ask.py uses, so it's the one we check
     else:
-        print_report(run_eval(sections, questions, args.docs, args.top_k, score_weighted), args.top_k)
+        results = run_eval(sections, questions, args.docs, args.top_k, score_weighted)
+        print_report(results, args.top_k)
+
+    # Let a CI job fail the build when retrieval gets worse.
+    if args.min_recall is not None and recall(results) < args.min_recall:
+        print(f"\nFAIL: recall@{args.top_k} is {recall(results):.0%}, "
+              f"below the --min-recall threshold of {args.min_recall:.0%}.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

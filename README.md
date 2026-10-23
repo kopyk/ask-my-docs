@@ -97,6 +97,13 @@ worded differently from the docs on purpose: it shares only the word "gromp" wit
 `share` misses it because "after" and "kill" count as much as "gromp". `weighted` finds it at k=4,
 but not at k=2: "until" appears in only one section, so it counts even more than "gromp".
 
+`--min-recall` makes the script exit with status 1 when recall@k is below a share you choose, so a
+CI job can fail the build if a change makes retrieval worse:
+
+```bash
+python evaluate.py --top-k 4 --min-recall 1.0
+```
+
 The evaluation doesn't call Claude, so you don't need an API key, but the `anthropic` package must be
 installed (step 1 of Setup). Ten questions is a small sample, so treat the score as a rough check.
 
