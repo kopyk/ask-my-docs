@@ -114,10 +114,11 @@ installed (step 1 of Setup). Ten questions is a small sample, so treat the score
 `mcp_server.py` offers the same retrieval as a tool that Claude Code or Claude Desktop can call.
 MCP (the Model Context Protocol) is a standard way to give an AI app tools. The tool,
 `search_docs(question, top_k=4)`, returns the best-matching sections with their source paths, and the
-app reads them and writes the answer itself. The server only searches, so it needs no API key.
+app reads them and writes the answer itself. The server only searches, so it needs no API key, but it
+imports `ask.py`, so `requirements-mcp.txt` pulls in the core requirements as well as the MCP SDK.
 
 ```bash
-pip install -r requirements-mcp.txt
+pip install -r requirements-mcp.txt    # the MCP SDK plus the core requirements
 python mcp_server.py path/to/docs    # speaks MCP over stdin/stdout; normally the app starts it for you
 ```
 

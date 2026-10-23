@@ -24,7 +24,8 @@ numbers were assigned from the commit history; the dates are the commit dates.
 - `mcp_server.py`: an MCP server (official Python SDK 2.x, at least 2.1) with one tool,
   `search_docs(question, top_k=4)`, that returns the best-matching sections with their source paths.
   Retrieval only, no API key. Tested with the SDK's client in memory and over stdio as a subprocess.
-  The SDK lives in `requirements-mcp.txt`, not the core requirements.
+  The SDK lives in `requirements-mcp.txt`, which also includes `requirements.txt` because the server
+  imports `ask.py`; the core requirements stay SDK-free.
 - `requirements-dev.txt`, `pytest.ini`, `eval/fixtures/README.md` and this changelog.
 
 ### Changed
