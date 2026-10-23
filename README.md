@@ -109,6 +109,42 @@ python evaluate.py --top-k 4 --min-recall 1.0
 The evaluation doesn't call Claude, so you don't need an API key, but the `anthropic` package must be
 installed (step 1 of Setup). Ten questions is a small sample, so treat the score as a rough check.
 
+## Use it from Claude Code or Claude Desktop (MCP)
+
+`mcp_server.py` offers the same retrieval as a tool that Claude Code or Claude Desktop can call.
+MCP (the Model Context Protocol) is a standard way to give an AI app tools. The tool,
+`search_docs(question, top_k=4)`, returns the best-matching sections with their source paths, and the
+app reads them and writes the answer itself. The server only searches, so it needs no API key.
+
+```bash
+pip install -r requirements-mcp.txt
+python mcp_server.py path/to/docs    # speaks MCP over stdin/stdout; normally the app starts it for you
+```
+
+Claude Code, from the folder of the project you want to use it in:
+
+```bash
+claude mcp add ask-my-docs -- /path/to/ask-my-docs/.venv/bin/python /path/to/ask-my-docs/mcp_server.py /path/to/docs
+```
+
+Claude Desktop, in `claude_desktop_config.json` (Settings > Developer > Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "ask-my-docs": {
+      "command": "/path/to/ask-my-docs/.venv/bin/python",
+      "args": ["/path/to/ask-my-docs/mcp_server.py", "/path/to/docs"]
+    }
+  }
+}
+```
+
+Replace the `/path/to/...` placeholders with real paths (on Windows the interpreter is
+`.venv\Scripts\python.exe`). Then ask Claude something like "Use ask-my-docs to find what the docs say
+about recall in fog." `tests/test_mcp_server.py` checks the tool through the SDK's own client, both in
+memory and by starting `python mcp_server.py` as a subprocess over stdio, the way the apps do.
+
 ## Tests and evaluation
 
 The tests run without an API key or network access: the Claude call is replaced with a stand-in.
