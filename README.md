@@ -1,5 +1,7 @@
 # ask-my-docs
 
+[![CI](https://github.com/kopyk/ask-my-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/kopyk/ask-my-docs/actions/workflows/ci.yml)
+
 Ask questions about a folder of Markdown documentation and get answers from Claude, with sources.
 
 ```text
@@ -120,6 +122,10 @@ pytest
 mocked Claude call (refusals, joining text blocks, friendly error messages). `tests/test_evaluate.py`
 checks `evaluate.py` itself, including that it reproduces the results table above, cell by cell, against
 the frozen docs.
+
+Every push and pull request runs the tests and `python evaluate.py --top-k 4 --min-recall 1.0` on
+Python 3.10 and 3.13 through GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+The badge at the top of this page shows the latest result.
 
 ## Limitations
 
