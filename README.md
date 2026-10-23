@@ -3,12 +3,12 @@
 Ask questions about a folder of Markdown documentation and get answers from Claude, with sources.
 
 ```text
-$ python ask.py ../jungle-framework/docs "What should I check before I gank a lane?"
+$ python ask.py eval/fixtures/docs "What should I check before I gank a lane?"
 Searched 124 sections. Sending the top 4 to Claude:
-  - ../jungle-framework/docs/samples/rag-tutorial.md: ## Step 5: Run it
-  - ../jungle-framework/docs/decision-rules.md: ### Read Your Own Lane States First
-  - ../jungle-framework/docs/glossary.md: ## Pathing & Clearing
-  - ../jungle-framework/docs/common-mistakes.md: ## 4. Forcing Ganks After a Failed Attempt
+  - eval/fixtures/docs/samples/rag-tutorial.md: ## Step 5: Run it
+  - eval/fixtures/docs/decision-rules.md: ### Read Your Own Lane States First
+  - eval/fixtures/docs/glossary.md: ## Pathing & Clearing
+  - eval/fixtures/docs/common-mistakes.md: ## 4. Forcing Ganks After a Failed Attempt
   ...
 ```
 
@@ -66,9 +66,14 @@ Grounding answers in source text makes them more accurate and easier to check.
 `eval/questions.json`, each paired with the file that holds its answer:
 
 ```bash
-python evaluate.py --docs ../jungle-framework/docs
-python evaluate.py --docs ../jungle-framework/docs --top-k 2 --compare
+python evaluate.py
+python evaluate.py --top-k 2 --compare
 ```
+
+By default it searches `eval/fixtures/docs`, a frozen copy of the 14 Markdown files (124 sections) the
+questions were written against. The copy lives in this repo so the numbers below reproduce exactly;
+see [`eval/fixtures/README.md`](eval/fixtures/README.md) for where it came from. Use `--docs` to
+evaluate a different folder and `--questions` to use your own question file.
 
 It prints PASS or FAIL for each question and a **recall@k** score: the share of questions whose
 answer file was among the top k sections retrieved. `--compare` runs three scorers side by side and lists
@@ -78,7 +83,8 @@ the questions where they disagree:
 - **share:** the share of question words the section contains, each word counting the same
 - **weighted:** like share, but rare words count more (the current default)
 
-Results on the `jungle-framework` docs:
+Results on the frozen docs in `eval/fixtures/docs`, from `python evaluate.py --compare` at
+`--top-k 2`, `4` and `8`:
 
 | Scorer | Recall@2 | Recall@4 | Recall@8 |
 |--------|----------|----------|----------|

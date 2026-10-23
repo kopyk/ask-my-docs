@@ -5,8 +5,9 @@ if that file is among the top-k sections that find_relevant() returns.
 This only tests retrieval, so it doesn't call Claude and needs no API key.
 
 Usage:
-  python evaluate.py --docs ../jungle-framework/docs
-  python evaluate.py --docs ../jungle-framework/docs --top-k 2 --compare
+  python evaluate.py                       # uses the frozen docs in eval/fixtures/docs
+  python evaluate.py --top-k 2 --compare
+  python evaluate.py --docs path/to/other/docs --questions path/to/questions.json
 """
 
 import argparse
@@ -14,6 +15,14 @@ import json
 from pathlib import Path
 
 from ask import TOP_K, find_relevant, load_sections, score_share, score_weighted, word_weights
+
+# Default paths are relative to this file, not the current folder, so the eval
+# gives the same result no matter where you run it from (including CI).
+HERE = Path(__file__).resolve().parent
+# A frozen copy of the docs the test questions were written against.
+# See eval/fixtures/README.md for where it came from and why it's frozen.
+DEFAULT_DOCS = HERE / "eval" / "fixtures" / "docs"
+DEFAULT_QUESTIONS = HERE / "eval" / "questions.json"
 
 
 def score_count(section_words, question_words, weights=None):
@@ -89,8 +98,10 @@ def print_comparison(runs, k):
 
 def main():
     parser = argparse.ArgumentParser(description="Measure how often retrieval finds the right file.")
-    parser.add_argument("--docs", required=True, help="folder of Markdown docs")
-    parser.add_argument("--questions", default="eval/questions.json", help="JSON file of test questions")
+    parser.add_argument("--docs", default=DEFAULT_DOCS,
+                        help="folder of Markdown docs (default: the frozen snapshot in eval/fixtures/docs)")
+    parser.add_argument("--questions", default=DEFAULT_QUESTIONS,
+                        help="JSON file of test questions (default: eval/questions.json)")
     parser.add_argument("--top-k", type=int, default=TOP_K, help=f"sections to retrieve (default {TOP_K})")
     parser.add_argument("--compare", action="store_true", help="compare the count, share and weighted scorers")
     args = parser.parse_args()
