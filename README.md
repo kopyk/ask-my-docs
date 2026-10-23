@@ -32,7 +32,7 @@ Grounding answers in source text makes them more accurate and easier to check.
 
 ## Setup
 
-**Requirements:** Python 3.10 or later and an [Anthropic API key](https://console.anthropic.com/).
+**Requirements:** Python 3.10 or later and an [Anthropic API key](https://platform.claude.com/settings/keys).
 
 1. Create a virtual environment and install the SDK:
 
@@ -104,4 +104,4 @@ installed (step 1 of Setup). Ten questions is a small sample, so treat the score
 
 - Use embeddings to match by meaning, so "comes back" can find "respawn", then rerun `evaluate.py`.
 - Evaluate answer quality, not just retrieval: grade Claude's answers with a rubric like
-  [this eval rubric](https://docs.jordanyan.com/docs/samples/eval-rubric).
+  [this eval rubric](https://ai.jordanyan.com/docs/ai/eval-rubric).
