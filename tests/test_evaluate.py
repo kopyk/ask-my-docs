@@ -142,7 +142,22 @@ def test_main_exits_1_when_recall_is_below_min_recall(monkeypatch, capsys):
         run_main(monkeypatch, "--top-k", "2", "--min-recall", "1.0")
 
     assert exit_info.value.code == 1
-    assert "FAIL: recall@2 is 90%, below the --min-recall threshold of 100%." in capsys.readouterr().out
+    assert "FAIL: recall@2 is 9/10 (0.9), below the --min-recall threshold of 1.0." in capsys.readouterr().out
+
+
+def test_main_passes_when_recall_equals_min_recall(monkeypatch, capsys):
+    run_main(monkeypatch, "--top-k", "2", "--min-recall", "0.9")  # 9/10 is not below 0.9
+
+    assert "Recall@2: 9/10 (90%)" in capsys.readouterr().out
+
+
+def test_main_failure_message_shows_the_threshold_as_given(monkeypatch, capsys):
+    # Both numbers used to be rounded to whole percents, which printed "90%, below ... 90%" here.
+    with pytest.raises(SystemExit) as exit_info:
+        run_main(monkeypatch, "--top-k", "2", "--min-recall", "0.901")
+
+    assert exit_info.value.code == 1
+    assert "FAIL: recall@2 is 9/10 (0.9), below the --min-recall threshold of 0.901." in capsys.readouterr().out
 
 
 def test_main_min_recall_applies_to_the_weighted_scorer_with_compare(monkeypatch, capsys):

@@ -58,15 +58,19 @@ def run_eval(sections, questions, docs, k, score_fn):
     return results
 
 
+def passed_count(results):
+    """Return how many questions passed."""
+    return sum(1 for r in results if r["passed"])
+
+
 def recall(results):
     """Return the share of questions that passed, from 0.0 (none) to 1.0 (all)."""
-    return sum(1 for r in results if r["passed"]) / len(results)
+    return passed_count(results) / len(results)
 
 
 def recall_line(results, k):
     """Summarize results as "Recall@4: 8/10 (80%)"."""
-    passed = sum(1 for r in results if r["passed"])
-    return f"Recall@{k}: {passed}/{len(results)} ({recall(results):.0%})"
+    return f"Recall@{k}: {passed_count(results)}/{len(results)} ({recall(results):.0%})"
 
 
 def print_report(results, k):
@@ -137,8 +141,10 @@ def main():
 
     # Let a CI job fail the build when retrieval gets worse.
     if args.min_recall is not None and recall(results) < args.min_recall:
-        print(f"\nFAIL: recall@{args.top_k} is {recall(results):.0%}, "
-              f"below the --min-recall threshold of {args.min_recall:.0%}.")
+        # Show the count and the threshold as given, not rounded percentages: with both rounded,
+        # --min-recall 0.901 against 9/10 printed "90%, below the threshold of 90%".
+        print(f"\nFAIL: recall@{args.top_k} is {passed_count(results)}/{len(results)} "
+              f"({recall(results):g}), below the --min-recall threshold of {args.min_recall!r}.")
         sys.exit(1)
 
 
