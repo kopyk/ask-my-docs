@@ -21,7 +21,7 @@ numbers were assigned from the commit history; the dates are the commit dates.
   the README's results table reproduces cell by cell. No test needs an API key or the network.
 - GitHub Actions CI (`.github/workflows/ci.yml`): on every push and pull request, run the tests and
   `python evaluate.py --top-k 4 --min-recall 1.0` on Python 3.10 and 3.13. Status badge in the README.
-- `mcp_server.py`: an MCP server (official Python SDK 2.x) with one tool,
+- `mcp_server.py`: an MCP server (official Python SDK 2.x, at least 2.1) with one tool,
   `search_docs(question, top_k=4)`, that returns the best-matching sections with their source paths.
   Retrieval only, no API key. Tested with the SDK's client in memory and over stdio as a subprocess.
   The SDK lives in `requirements-mcp.txt`, not the core requirements.

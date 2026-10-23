@@ -1,3 +1,5 @@
 # Only needed to run mcp_server.py. Install with: pip install -r requirements-mcp.txt
-# The 2.x SDK renamed its classes (FastMCP became MCPServer), so stay on 2.x.
-mcp>=2,<3
+# The 2.x SDK renamed its classes (FastMCP became MCPServer), so stay on 2.x. At least 2.1 because
+# tests/test_mcp_server.py hands StdioServerParameters straight to the SDK's Client, which 2.0.x
+# doesn't accept: its two stdio tests fail there (the server itself runs fine on 2.0.x).
+mcp>=2.1,<3
