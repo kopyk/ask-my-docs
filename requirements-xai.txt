@@ -1,0 +1,5 @@
+# Only needed for ask.py --provider xai. Install with: pip install -r requirements-xai.txt
+# xAI's docs show the OpenAI SDK pointed at xAI's base URL. ask.py also imports anthropic, so the
+# core requirements are included. Tested with openai 3.76.
+-r requirements.txt
+openai>=3.76,<4

@@ -26,6 +26,11 @@ numbers were assigned from the commit history; the dates are the commit dates.
   Retrieval only, no API key. Tested with the SDK's client in memory and over stdio as a subprocess.
   The SDK lives in `requirements-mcp.txt`, which also includes `requirements.txt` because the server
   imports `ask.py`; the core requirements stay SDK-free.
+- `ask.py --provider xai`: send the question and sections to Grok (`grok-4.7`) through the xAI API
+  instead of Claude, which stays the default. Reads `XAI_API_KEY` and has messages for a missing or
+  invalid key, a rejected request, the rate limit and connection failures. It uses the OpenAI SDK, in
+  `requirements-xai.txt`; the core requirements don't change. Tested with a stubbed client only, not
+  yet against the live API. CI installs the new file so the tests in `tests/test_xai.py` run.
 - `requirements-dev.txt`, `pytest.ini`, `eval/fixtures/README.md` and this changelog.
 
 ### Changed

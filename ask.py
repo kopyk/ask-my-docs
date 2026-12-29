@@ -9,10 +9,12 @@ How it works (retrieval-augmented generation, or RAG):
 Usage:
   python ask.py ./docs "What should I do before I gank a lane?"
   python ask.py --top-k 2 ./docs "What is the recall in fog?"
+  python ask.py --provider xai ./docs "What is the recall in fog?"   # ask Grok instead of Claude
 """
 
 import argparse
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -20,6 +22,8 @@ from pathlib import Path
 import anthropic
 
 MODEL = "claude-opus-5-5"
+XAI_MODEL = "grok-4.7"  # used with --provider xai
+XAI_BASE_URL = "https://api.grok.com/v1"
 TOP_K = 4  # how many sections to send to Claude
 
 # Common words that don't help find the right section.
@@ -138,12 +142,52 @@ def ask_claude(prompt):
     return "".join(block.text for block in response.content if block.type == "text")
 
 
+def ask_xai(prompt):
+    """Send the prompt to Grok through the xAI API. Return the answer, or a message saying what went wrong."""
+    # Check the key ourselves: without one, the OpenAI SDK would fall back to
+    # OPENAI_API_KEY and send that key to xAI.
+    api_key = os.environ.get("XAI_API_KEY")
+    if not api_key:
+        return "Your xAI API key is missing. Set XAI_API_KEY and try again."
+    # The xAI API works with the OpenAI SDK. It is imported here, not at the top,
+    # so you only need it installed if you use --provider xai.
+    try:
+        import openai
+    except ImportError:
+        return "The xAI provider needs the openai package. Run: pip install -r requirements-xai.txt"
+
+    client = openai.OpenAI(api_key=api_key, base_url=XAI_BASE_URL)
+    try:
+        response = client.responses.create(
+            model=XAI_MODEL,
+            input=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ],
+            store=False,  # by default xAI keeps the prompt and answer for 30 days
+        )
+    except openai.AuthenticationError:
+        return "Your xAI API key is invalid. Check XAI_API_KEY and try again."
+    except (openai.BadRequestError, openai.PermissionDeniedError) as error:
+        # xAI's docs list a wrong key under 400 as well as 401, and a key without
+        # permission under 403. A 400 can have other causes, so show the details.
+        return f"The xAI API rejected the request. Check that XAI_API_KEY is correct and has access. Details: {error}"
+    except openai.RateLimitError:
+        return "Rate limit reached. Wait a minute and try again."
+    except openai.APIConnectionError:
+        return "Couldn't reach the xAI API. Check your internet connection."
+    # output_text joins the text parts of the response and skips the reasoning parts.
+    return response.output_text or "Grok returned no answer."
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ask a question about a folder of Markdown docs.")
     parser.add_argument("folder", help="folder of Markdown docs")
     parser.add_argument("question", help="your question, in quotes")
     parser.add_argument("--top-k", type=int, default=TOP_K,
                         help=f"how many sections to send to Claude (default {TOP_K})")
+    parser.add_argument("--provider", choices=["claude", "xai"], default="claude",
+                        help="which API writes the answer: claude (default) or xai, which uses Grok")
     args = parser.parse_args()
     if args.top_k < 1:
         parser.error("--top-k must be 1 or more")
@@ -159,13 +203,19 @@ def main():
         print("No sections match your question. Try different words.")
         sys.exit(1)
 
-    print(f"Searched {len(sections)} sections. Sending the top {len(relevant)} to Claude:")
+    model_name = "Grok" if args.provider == "xai" else "Claude"
+    print(f"Searched {len(sections)} sections. Sending the top {len(relevant)} to {model_name}:")
     for source, text in relevant:
         print(f"  - {source}: {text.splitlines()[0][:70]}")
     print()
 
+    prompt = build_prompt(question, relevant)
+    if args.provider == "xai":
+        print(ask_xai(prompt))  # handles its own errors
+        return
+
     try:
-        print(ask_claude(build_prompt(question, relevant)))
+        print(ask_claude(prompt))
     except anthropic.AuthenticationError:
         print("Your API key is missing or invalid. Set ANTHROPIC_API_KEY and try again.")
     except anthropic.RateLimitError:

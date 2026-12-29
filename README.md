@@ -62,6 +62,26 @@ Grounding answers in source text makes them more accurate and easier to check.
    python ask.py --top-k 2 path/to/docs "What is the recall in fog?"
    ```
 
+## Use the xAI API instead of Claude
+
+Claude is the default. To have Grok write the answer through the [xAI API](https://docs.x.ai), install
+the extra requirement, set your xAI key and pass `--provider xai`:
+
+```bash
+pip install -r requirements-xai.txt    # the OpenAI SDK plus the core requirements
+export XAI_API_KEY="your-key-here"     # Windows PowerShell: $env:XAI_API_KEY="your-key-here"
+python ask.py --provider xai path/to/docs "What is the recall in fog?"
+```
+
+Retrieval, the prompt and the system prompt are the same for both; only the last step changes.
+`ask_xai()` calls xAI's Responses API through the OpenAI SDK, which xAI's docs show pointed at their
+base URL. The model is `grok-4.7`; to use another, change `XAI_MODEL` at the top of `ask.py`. The
+request sets `store=False`, because xAI otherwise keeps the prompt and answer for 30 days.
+
+**Not yet run against the live API.** The tests cover this path with a stubbed client, written from
+xAI's documentation, so they check the request the code builds and how it handles responses and errors,
+not that xAI accepts it.
+
 ## Evaluate retrieval
 
 `evaluate.py` checks whether retrieval finds the right file for 10 test questions in
@@ -148,7 +168,8 @@ memory and by starting `python mcp_server.py` as a subprocess over stdio, the wa
 
 ## Tests and evaluation
 
-The tests run without an API key or network access: the Claude call is replaced with a stand-in.
+The tests run without an API key or network access: the Claude and xAI calls are replaced with
+stand-ins.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -156,7 +177,9 @@ pytest
 ```
 
 `tests/test_ask.py` covers loading, scoring, retrieval, prompt building, the command-line checks and the
-mocked Claude call (refusals, joining text blocks, friendly error messages). `tests/test_evaluate.py`
+mocked Claude call (refusals, joining text blocks, friendly error messages). `tests/test_xai.py` covers
+`--provider xai` (choosing the provider, the request, reading the answer, each error message) and is
+skipped if the `openai` package isn't installed. `tests/test_evaluate.py`
 checks `evaluate.py` itself, including that it reproduces the results table above, cell by cell, against
 the frozen docs.
 
