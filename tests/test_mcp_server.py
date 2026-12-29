@@ -49,7 +49,10 @@ async def test_lists_the_search_docs_tool(server):
     # The type hints of search_docs() became its input schema.
     assert tools[0].input_schema["required"] == ["question"]
     assert tools[0].input_schema["properties"]["question"]["type"] == "string"
-    assert tools[0].input_schema["properties"]["top_k"] == {"default": 4, "title": "Top K", "type": "integer"}
+    # Newer versions of the mcp package leave out the generated "title", so check only what matters.
+    top_k = tools[0].input_schema["properties"]["top_k"]
+    assert top_k["type"] == "integer"
+    assert top_k["default"] == 4
 
 
 async def test_search_docs_returns_sections_with_their_source_paths(server):
